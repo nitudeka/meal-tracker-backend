@@ -14,10 +14,17 @@ const createMoodEntry = async (req, res) => {
         }
 
         // Check if a mood entry already exists for this user, date, and entry type
+        const entryDate = new Date(date);
+        const startOfDay = new Date(entryDate.getFullYear(), entryDate.getMonth(), entryDate.getDate());
+        const endOfDay = new Date(entryDate.getFullYear(), entryDate.getMonth(), entryDate.getDate(), 23, 59, 59, 999);
+
         const existingEntry = await prisma.moodEntry.findFirst({
             where: {
                 userId,
-                date: new Date(date),
+                date: {
+                    gte: startOfDay,
+                    lte: endOfDay
+                },
                 entryType
             }
         });
@@ -55,14 +62,6 @@ const createMoodEntry = async (req, res) => {
 
     } catch (error) {
         console.error('Create mood entry error:', error);
-        
-        // Handle Prisma unique constraint violation
-        if (error.code === 'P2002') {
-            return res.status(409).json({ 
-                error: 'A mood entry already exists for this date and entry type. Please update the existing entry instead.'
-            });
-        }
-        
         res.status(500).json({ error: 'Internal server error' });
     }
 };
