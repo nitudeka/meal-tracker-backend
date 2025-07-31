@@ -1,4 +1,5 @@
 const express = require('express');
+const cors = require('cors');
 const { PORT } = require('./constants');
 const authRoutes = require('./routes/auth');
 
@@ -6,6 +7,7 @@ const app = express();
 
 // Middleware
 app.use(express.json());
+app.use(cors());
 
 // Routes
 app.use('/auth', authRoutes);
