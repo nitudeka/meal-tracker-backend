@@ -44,12 +44,24 @@ const signIn = async (req, res) => {
                 email: user.email 
             },
             process.env.JWT_SECRET,
-            { expiresIn: '7d' }
+            { expiresIn: '1h' } // Shorter expiration for access token
+        );
+
+        // Generate refresh token for the app
+        const appRefreshToken = jwt.sign(
+            { 
+                userId: user.id, 
+                email: user.email,
+                type: 'refresh'
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: '30d' }
         );
 
         res.json({
             success: true,
             token,
+            refreshToken: appRefreshToken,
             user: {
                 id: user.id,
                 email: user.email,
@@ -68,6 +80,74 @@ const signIn = async (req, res) => {
     }
 };
 
+const refreshToken = async (req, res) => {
+    try {
+        const { refreshToken } = req.body;
+
+        if (!refreshToken) {
+            return res.status(400).json({ error: 'Refresh token is required' });
+        }
+
+        // Verify the refresh token
+        const decoded = jwt.verify(refreshToken, process.env.JWT_SECRET);
+        
+        if (decoded.type !== 'refresh') {
+            return res.status(401).json({ error: 'Invalid refresh token' });
+        }
+
+        // Check if user exists
+        const user = await prisma.user.findUnique({
+            where: { id: decoded.userId }
+        });
+
+        if (!user) {
+            return res.status(401).json({ error: 'User not found' });
+        }
+
+        // Generate new access token
+        const newToken = jwt.sign(
+            { 
+                userId: user.id, 
+                email: user.email 
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+
+        // Generate new refresh token
+        const newRefreshToken = jwt.sign(
+            { 
+                userId: user.id, 
+                email: user.email,
+                type: 'refresh'
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: '30d' }
+        );
+
+        res.json({
+            success: true,
+            token: newToken,
+            refreshToken: newRefreshToken,
+            user: {
+                id: user.id,
+                email: user.email,
+                name: user.name
+            }
+        });
+
+    } catch (error) {
+        console.error('Token refresh error:', error);
+        
+        if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+            return res.status(401).json({ error: 'Invalid or expired refresh token' });
+        }
+        
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 module.exports = {
-    signIn
+    signIn,
+    refreshToken
 }; 
