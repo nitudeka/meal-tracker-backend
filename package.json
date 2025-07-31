@@ -5,10 +5,17 @@
   "license": "MIT",
   "dependencies": {
     "@prisma/client": "^6.13.0",
+    "cors": "^2.8.5",
     "dotenv": "^17.2.1",
     "express": "^5.1.0",
     "google-auth-library": "^10.2.0",
-    "jsonwebtoken": "^9.0.2"
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.18.0"
+  },
+  "scripts": {
+    "dev": "node index.js",
+    "prisma:generate:dev": "docker compose -f docker-compose.yml run web npx prisma generate",
+    "prisma:migrate:dev": "docker compose -f docker-compose.yml run web npx prisma migrate dev"
   },
   "devDependencies": {
     "prisma": "^6.13.0"

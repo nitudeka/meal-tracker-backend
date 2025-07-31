@@ -32,7 +32,7 @@ const signIn = async (req, res) => {
                 data: {
                     email,
                     name,
-                    googleId
+                    googleId: googleId.toString(),
                 }
             });
         }
