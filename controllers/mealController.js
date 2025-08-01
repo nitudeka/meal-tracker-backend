@@ -319,7 +319,7 @@ const getMealHistory = async (req, res) => {
 
         // Convert to array format and sort by date (newest first)
         const history = Object.keys(mealsByDate)
-            .sort((a, b) => new Date(b) - new Date(a))
+            .sort((a, b) => new Date(a) - new Date(b))
             .map(date => ({
                 date: date,
                 meals: mealsByDate[date]
@@ -377,25 +377,16 @@ const getWeeklyNutrition = async (req, res) => {
 
         // Generate data for the last 7 days
         const weekData = [];
-        const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
         for (let i = 6; i >= 0; i--) {
             const date = new Date(today);
             date.setDate(today.getDate() - i);
             
             const dateKey = date.toISOString().split('T')[0];
-            const dayOfWeek = date.getDay();
-            const dayOfMonth = date.getDate();
-            const month = monthNames[date.getMonth()];
-            
             const dayData = dailyTotals[dateKey] || { protein: 0, carbs: 0 };
             
             weekData.push({
-                day: dayNames[dayOfWeek],
-                date: dayOfMonth.toString(),
-                month: month,
+                date,
                 protein: Math.round(dayData.protein * 100) / 100,
                 carbs: Math.round(dayData.carbs * 100) / 100,
                 proteinGoal: 5,
