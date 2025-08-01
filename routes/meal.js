@@ -5,7 +5,8 @@ const {
     getNutrients,
     createMealEntry,
     getMealEntries,
-    getDailyNutrition
+    getDailyNutrition,
+    getMealHistory
 } = require('../controllers/mealController');
 
 const router = express.Router();
@@ -21,6 +22,9 @@ router.post('/nutrients', getNutrients);
 
 // GET /meal/daily-nutrition - Get daily nutrition summary
 router.get('/daily-nutrition', getDailyNutrition);
+
+// GET /meal/history - Get meal history for last 3 days
+router.get('/history', getMealHistory);
 
 // POST /meal - Create a new meal entry
 router.post('/', createMealEntry);

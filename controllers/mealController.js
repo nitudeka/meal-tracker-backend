@@ -272,10 +272,72 @@ const getDailyNutrition = async (req, res) => {
     }
 };
 
+// Get meal history for the last 3 days
+const getMealHistory = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        // Calculate date range for last 3 days
+        const today = new Date();
+        const threeDaysAgo = new Date(today);
+        threeDaysAgo.setDate(today.getDate() - 3);
+
+        // Get all meal entries for the last 3 days
+        const mealEntries = await prisma.mealEntry.findMany({
+            where: {
+                userId,
+                date: {
+                    gte: threeDaysAgo
+                }
+            },
+            select: {
+                id: true,
+                dish: true,
+                mealType: true,
+                date: true
+            },
+            orderBy: {
+                date: 'desc'
+            }
+        });
+
+        // Group meals by date
+        const mealsByDate = mealEntries.reduce((acc, meal) => {
+            const dateKey = meal.date.toISOString();
+            
+            if (!acc[dateKey]) {
+                acc[dateKey] = [];
+            }
+            
+            acc[dateKey].push({
+                dish: meal.dish,
+                mealType: meal.mealType
+            });
+            
+            return acc;
+        }, {});
+
+        // Convert to array format and sort by date (newest first)
+        const history = Object.keys(mealsByDate)
+            .sort((a, b) => new Date(b) - new Date(a))
+            .map(date => ({
+                date: date,
+                meals: mealsByDate[date]
+            }));
+
+        res.json(history);
+
+    } catch (error) {
+        console.error('Get meal history error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 module.exports = {
     getIngredients,
     getNutrients,
     createMealEntry,
     getMealEntries,
-    getDailyNutrition
+    getDailyNutrition,
+    getMealHistory
 };
