@@ -225,9 +225,57 @@ const getMealEntries = async (req, res) => {
     }
 };
 
+// Get daily nutrition summary (total calories and protein for a specific date)
+const getDailyNutrition = async (req, res) => {
+    try {
+        const { date } = req.query;
+        const userId = req.user.id;
+
+        if (!date) {
+            return res.status(400).json({ 
+                error: 'Date parameter is required (format: YYYY-MM-DD or ISO date string)' 
+            });
+        }
+
+        // Parse the date and create date range for the entire day
+        const targetDate = new Date(date);
+        const startOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+        const endOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999);
+
+        // Get all meal entries for the specified date
+        const mealEntries = await prisma.mealEntry.findMany({
+            where: {
+                userId,
+                date: {
+                    gte: startOfDay,
+                    lte: endOfDay
+                }
+            },
+            select: {
+                calories: true,
+                protein: true
+            }
+        });
+
+        // Calculate totals
+        const totalCalories = mealEntries.reduce((sum, meal) => sum + meal.calories, 0);
+        const totalProtein = mealEntries.reduce((sum, meal) => sum + meal.protein, 0);
+
+        res.json({
+            calories: totalCalories,
+            protein: totalProtein
+        });
+
+    } catch (error) {
+        console.error('Get daily nutrition error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 module.exports = {
     getIngredients,
     getNutrients,
     createMealEntry,
-    getMealEntries
-}
+    getMealEntries,
+    getDailyNutrition
+};
