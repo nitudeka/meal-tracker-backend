@@ -2,7 +2,9 @@ const express = require('express');
 const { authenticateToken } = require('../utils/auth');
 const {
     getIngredients,
-    getNutrients
+    getNutrients,
+    createMealEntry,
+    getMealEntries
 } = require('../controllers/mealController');
 
 const router = express.Router();
@@ -15,5 +17,11 @@ router.get('/ingredients', getIngredients);
 
 // POST /meal/nutrients - Get nutrients for a dish
 router.post('/nutrients', getNutrients);
+
+// POST /meal - Create a new meal entry
+router.post('/', createMealEntry);
+
+// GET /meal - Get all meal entries for the authenticated user
+router.get('/', getMealEntries);
 
 module.exports = router;

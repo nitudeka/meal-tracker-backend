@@ -20,8 +20,9 @@ model User {
   name     String?
   googleId String?     @unique
   moodEntries MoodEntry[]
+  mealEntries MealEntry[]
   createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt @default(now())
+  updatedAt DateTime   @updatedAt
 }
 
 model MoodEntry {
@@ -31,6 +32,35 @@ model MoodEntry {
   mood      String
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MealEntry {
+  id        String   @id @default(cuid())
+  dish      String
+  date      DateTime
+  mealType  String
+  calories  Float
+  protein   Float
+  fat       Float
+  carbohydrates Float
+  fibre     Float
+  sugar     Float
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredients Ingredient[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Ingredient {
+  id        String   @id @default(cuid())
+  name      String
+  quantity  Float
+  unit      String
+  mealEntryId String
+  mealEntry MealEntry @relation(fields: [mealEntryId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
