@@ -333,11 +333,92 @@ const getMealHistory = async (req, res) => {
     }
 };
 
+// Get weekly nutrition data for the last 7 days
+const getWeeklyNutrition = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        // Calculate date range for last 7 days
+        const today = new Date();
+        const sevenDaysAgo = new Date(today);
+        sevenDaysAgo.setDate(today.getDate() - 7);
+
+        // Get all meal entries for the last 7 days
+        const mealEntries = await prisma.mealEntry.findMany({
+            where: {
+                userId,
+                date: {
+                    gte: sevenDaysAgo
+                }
+            },
+            select: {
+                protein: true,
+                carbohydrates: true,
+                date: true
+            }
+        });
+
+        // Group meals by date and calculate daily totals
+        const dailyTotals = mealEntries.reduce((acc, meal) => {
+            const dateKey = meal.date.toISOString().split('T')[0]; // YYYY-MM-DD format
+            
+            if (!acc[dateKey]) {
+                acc[dateKey] = {
+                    protein: 0,
+                    carbs: 0
+                };
+            }
+            
+            acc[dateKey].protein += meal.protein;
+            acc[dateKey].carbs += meal.carbohydrates;
+            
+            return acc;
+        }, {});
+
+        // Generate data for the last 7 days
+        const weekData = [];
+        const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                           'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        for (let i = 6; i >= 0; i--) {
+            const date = new Date(today);
+            date.setDate(today.getDate() - i);
+            
+            const dateKey = date.toISOString().split('T')[0];
+            const dayOfWeek = date.getDay();
+            const dayOfMonth = date.getDate();
+            const month = monthNames[date.getMonth()];
+            
+            const dayData = dailyTotals[dateKey] || { protein: 0, carbs: 0 };
+            
+            weekData.push({
+                day: dayNames[dayOfWeek],
+                date: dayOfMonth.toString(),
+                month: month,
+                protein: Math.round(dayData.protein * 100) / 100,
+                carbs: Math.round(dayData.carbs * 100) / 100,
+                proteinGoal: 5,
+                carbsGoal: 3
+            });
+        }
+
+        res.json({
+            data: weekData
+        });
+
+    } catch (error) {
+        console.error('Get weekly nutrition error:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 module.exports = {
     getIngredients,
     getNutrients,
     createMealEntry,
     getMealEntries,
     getDailyNutrition,
-    getMealHistory
+    getMealHistory,
+    getWeeklyNutrition
 };
