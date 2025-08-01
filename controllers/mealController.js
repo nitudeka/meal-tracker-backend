@@ -30,7 +30,6 @@ const getIngredients = async (req, res) => {
       const result = await model.generateContent(prompt);
       const response = result.response;
       const text = response.text().trim();
-        console.log(text);
   
       // Parse the JSON
       const ingredients = JSON.parse(extractJSONFromMarkdown(text));
@@ -42,6 +41,46 @@ const getIngredients = async (req, res) => {
 
 }
 
+const getNutrients = async (req, res) => {
+    const { ingredients } = req.body;
+    if (!Array.isArray(ingredients) || ingredients.length === 0) {
+      return res.status(400).json({ error: 'Ingredients array is required' });
+    }
+  
+    const prompt = `
+  You are a professional nutritionist. Given the following ingredients and their quantities, calculate the **total nutritional value** of the entire dish.
+  
+  Ingredients:
+  ${JSON.stringify(ingredients, null, 2)}
+  
+  Return ONLY this JSON format:
+  {
+    "calories": 1800,
+    "protein": "130g",
+    "fat": "90g",
+    "carbohydrates": "25g",
+    "fibre": "8g",
+    "sugar": "10g"
+  }
+  No explanation. Only return valid JSON.
+    `;
+  
+    try {
+      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+      const result = await model.generateContent(prompt);
+      const response = result.response;
+      const text = response.text().trim();
+  
+      // Parse the JSON
+      const summary = JSON.parse(extractJSONFromMarkdown(text));
+      res.json(summary);
+    } catch (error) {
+      console.error('Gemini API error (nutrients):', error.message);
+      res.status(500).json({ error: 'Failed to get nutrition data' });
+    }
+}
+
 module.exports = {
-    getIngredients
+    getIngredients,
+    getNutrients
 }
